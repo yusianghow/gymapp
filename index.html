@@ -131,7 +131,8 @@ function warm(k){const W=warmups(L.plan);if(k>=W.length){L.wu=null;keep();return
  let left=0;const go_=s=>count(s,()=>{page('flow',`<h1>Next: ${W[k+1]?W[k+1][0]:'first exercise'}</h1>`);tick=setTimeout(()=>warm(k+1),4000)});go_(sec);
  $('pa').onclick=()=>{if(left){go_(left);left=0;$('pa').textContent='Pause'}else{left=Math.max(1,(end-Date.now())/1000);clearInterval(tick);$('pa').textContent='Go'}};
  $('rp').onclick=()=>warm(k);$('ex').onclick=()=>{if(left)left+=30;else end+=30000};$('sk').onclick=()=>warm(k+1);$('q').onclick=home}
-function media(e){const v=Math.floor(Date.now()/36e5),src=(e.url?[e.url]:['gif','webp','mp4'].map(x=>`assets/exercises/${e.id}.${x}`).concat(`gifs/${slug(e.n)}.gif`)).map(u=>e.url?u:u+'?v='+v);let k=0;const box=$('md');if(!box)return;
+const BOOT=Date.now();
+function media(e){const v=BOOT,src=(e.url?[e.url]:['gif','webp','mp4'].map(x=>`assets/exercises/${e.id}.${x}`).concat(`gifs/${slug(e.n)}.gif`)).map(u=>e.url?u:u+'?v='+v);let k=0;const box=$('md');if(!box)return;
  const f=()=>{const u=src[k++];if(!u){const a=ART.find(a=>a.id==ART_ID[e.id]);if(a){cur=a;box.innerHTML='<canvas id="cv" width="600" height="460"></canvas>'}else box.innerHTML='<p class="card">No demo yet.</p>';return}const m=document.createElement(/\.mp4/i.test(u)?'video':'img');m.id='mine';Object.assign(m,{muted:true,loop:true,autoplay:true,playsInline:true});m.onerror=f;m.src=u;box.replaceChildren(m)};f()}
 const FIELD={w:['Weight','Starting Weight',1,' kg'],ht:['Box','Starting Box Height (cm)',5,' cm'],s:['Sets','Sets',1,''],r:['Reps','Reps',1,'']};
 function adjust(e,f){const[label,head,step]=FIELD[f],old=lib().find(x=>x.id==e.id),was=old&&(f=='w'?old.rw:f=='ht'?String(old.ht||''):String(old[f]));
@@ -156,8 +157,12 @@ function review(){clearInterval(tick);const done=L.plan.filter(e=>e.done),rate={
  $('bk').onclick=()=>{L.i=Math.min(L.i,L.plan.length-1);show()};
  $('h').onclick=()=>{const d=Date.now();done.forEach(e=>hist.push({id:e.id,n:e.n,d,f:rate[e.id]?'Pain':'Right',w:e.w,h:e.box?e.ht:0}));if(done.length)log.push(d);put('hist',hist);put('log',log);L=null;put('live2',null);sessions()}}
 function sessions(){page('Sessions','<h1>Sessions</h1>'+([...log].reverse().map(t=>`<div class="card"><b>${new Date(t).toLocaleDateString('en-SG')}</b>${hist.filter(h=>Math.abs(h.d-t)<2000).map(h=>`<small>${esc(h.n||h.id)}${h.f=='Pain'?' (pain)':''}</small>`).join('')}</div>`).join('')||'<p>No sessions yet.</p>'))}
+function upload(id){const inp=Object.assign(document.createElement('input'),{type:'file',accept:'.gif,.webp,.mp4'});
+ inp.onchange=()=>{const f=inp.files[0],st=t=>{const el=[...all('[data-st]')].find(x=>x.dataset.st==id);if(el)el.textContent=t};if(!f)return;const ext=f.name.split('.').pop().toLowerCase();
+  if(!['gif','webp','mp4'].includes(ext))return st('Choose a GIF, WebP or MP4.');if(f.size>8e6)return st('That file is over 8 MB. Make it smaller and try again.');
+  const r=new FileReader();r.onload=async()=>{st('Uploading…');try{await api({action:'upload',id,ext,data:r.result.split(',')[1]});st('Uploaded. It appears in the app within a few minutes.')}catch(e){st('Upload failed: '+e.message)}};r.readAsDataURL(f)};inp.click()}
 function library(){if(!data)return connect();page('Exercises',`<h1>Exercises</h1><p class="dim">Synced ${new Date(data.t).toLocaleString('en-SG')}</p><div class="row">${btn('rf','Refresh')}${btn('cx','Reconnect')}</div>${pending.length?`<p>${pending.length} change(s) not in the sheet.</p>${btn('dp','Discard them')}`:''}<label>Search<input id="find"></label><div id="ls"></div>`);
- const draw_=()=>$('ls').innerHTML=lib().filter(e=>norm(e.n).includes(norm($('find').value))).map(e=>`<div class="card"><h2>${esc(e.n)}</h2><small>${e.s} sets, ${esc(e.r)}${e.on?'':', inactive'}<br>GIF file: ${esc(e.id)}.gif</small></div>`).join('');draw_();$('find').oninput=draw_;
+ const draw_=()=>$('ls').innerHTML=lib().filter(e=>norm(e.n).includes(norm($('find').value))).map(e=>`<div class="card"><h2>${esc(e.n)}</h2><small>${e.s} sets, ${esc(e.r)}${e.on?'':', inactive'}</small><div class="row"><button data-up="${esc(e.id)}">Upload or replace GIF</button></div><p data-st="${esc(e.id)}" role="status"></p></div>`).join('');const show_=()=>{draw_();all('[data-up]').forEach(b=>b.onclick=()=>upload(b.dataset.up))};show_();$('find').oninput=show_;
  $('rf').onclick=async()=>{const err=await sync();next_=null;library();if(err)alert(err)};$('cx').onclick=()=>connect();if($('dp'))$('dp').onclick=()=>{pending=[];put('pend',pending);library()}}
 home();sync().then(()=>{if(view=='Train'&&!L&&data){next_=null;home()}});requestAnimationFrame(draw);
 </script></body></html>
