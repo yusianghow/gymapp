@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Four and Done</title>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#05090b"><link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#070a0b"><link rel="icon" href="icon-192.png">
 <meta name="claude:search" content="A gym coach for plyometrics and strength. Pick four exercises, watch a stick-figure demo of each, track sets, reps and weights, and follow spoken cues and rest timers.">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Doto:wght@800&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -42,6 +42,35 @@ button.tile{font-weight:400;position:relative}.tile svg{position:absolute;right:
 a{color:var(--blue)}.tag.p{background:var(--blue);color:var(--on)}
 .step{flex-wrap:nowrap;margin:0 0 16px}.step>button{flex:0 0 56px}.step input{flex:1;min-width:0;text-align:center;background:var(--card);border:1px solid #ffffff30;border-radius:12px}[hidden]{display:none}
 .hint{text-align:center;color:var(--dim);font-size:14px;margin:8px 0 0}button.tile.open{background:#213238}body:has(main.fit){touch-action:none;overscroll-behavior:none}main.fit canvas,main.fit #mine{min-height:64px}main.fit .tiles button.tile{min-width:0}
+
+:root{--bg:#070a0b;--fg:#f4f7f7;--dim:#9aabad;--card:#0f1516;--blue:#5cc8d6;--on:#070a0b}
+html{overscroll-behavior:none}
+body{background:radial-gradient(ellipse 38% 30% at 82% 20%,#b9e9e833,transparent 70%),radial-gradient(ellipse 110% 55% at 60% 12%,#0f5c66,#0a2a30 55%,transparent) no-repeat var(--bg);background-attachment:fixed;min-height:100vh}
+h1,h2,.mid{text-align:center}.mid{color:var(--dim);margin:0}
+.huge{font-size:72px;margin:4vh 0 0}
+main.fit{display:flex;gap:10px;overflow:hidden;padding:12px 24px 12px}
+button{transition:transform .15s,background .25s,opacity .25s}button:active{transform:scale(.96)}
+.go{box-shadow:0 0 40px #3aa7b877;flex:none;min-height:64px;font-size:20px}
+.bar{display:flex;justify-content:space-between;align-items:center;color:var(--dim);min-height:44px}
+.ico{background:none;color:var(--dim);padding:10px;width:44px;height:44px;min-width:44px;min-height:44px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+nav{width:max-content;left:0;right:0;gap:8px;padding:2px 8px}nav button{flex:none;width:44px;min-height:44px;padding:10px}
+.list{list-style:none;margin:16px 0;padding:8px 16px;background:#0f1516e6;border:1px solid #1e2a2c;border-radius:24px;text-align:center;font-weight:600}
+.list li{padding:9px 0}.list li+li{border-top:1px solid #1e2a2c}
+.link{background:none;color:var(--dim);font-weight:600}
+.prog{height:10px;flex:none;border-radius:99px;background:#172325;overflow:hidden}.prog i{display:block;height:100%;background:linear-gradient(90deg,#0a2a30,#3aa7b8,#d4f6f8);transition:width .6s}
+.dial{position:relative;width:min(280px,70vw);aspect-ratio:1;margin:auto;background:none;padding:0;flex:none;border-radius:50%}
+.dial svg{position:absolute;inset:0;transform:rotate(-90deg);fill:none}.dial .big{font-size:76px}
+#arc{transition:stroke-dashoffset 1s linear}.paused .big{animation:blink 1.4s ease-in-out infinite}@keyframes blink{50%{opacity:.35}}
+#md{flex:1;min-height:80px;display:flex;flex-direction:column}main.fit #md>*{flex:1;height:0;min-height:0;background:none;margin:0}
+.stats{display:flex;text-align:center}.stats>*{flex:1;background:none;padding:0;border-radius:16px}.stats b{display:block;font:800 40px/1.2 Doto,monospace}.stats u{text-decoration:none;margin-left:6px}
+.stats small{font-weight:400}.caps i{display:inline-block;width:14px;height:34px;border-radius:9px;background:#263436;margin:0 3px;vertical-align:middle;transition:background .4s}.caps i.f{background:linear-gradient(#d4f6f8,#3aa7b8)}
+.how{background:none;flex:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:460px;margin:auto;max-height:80%;overflow-y:auto;background:#101719;border-radius:28px 28px 0 0;padding:16px 24px calc(24px + env(safe-area-inset-bottom,0px));transform:translateY(105%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility .35s;z-index:5}
+.sheet.up{transform:none;visibility:visible;box-shadow:0 0 0 100vh #000a}
+.next{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;background:#0f1516e6;border:1px solid #1e2a2c;border-radius:28px;padding:16px;text-align:center}
+.done{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body><main id="app"></main><nav id="nav"></nav>
 <script>
 // pose: head, shoulder, hip, knee, foot, knee2, foot2, hand
@@ -117,23 +146,32 @@ function generate(){const all=lib().filter(e=>e.on&&last(e.id)?.f!='Pain'),pool=
  if(bonus)p.push({...bonus,bonus:1});
  return{plan:p,cut,mins:Math.round(mins())}}
 function warmups(p){const has=f=>p.some(f);return[['Brisk march','Lift knees, swing arms'],['Light jog on the spot'],['Arm circles','Forward, then back'],['Torso rotations'],['Leg swings','Front and back, then side to side'],['Ankle circles','Both ankles'],['Bodyweight squats'],['Reverse lunges','Alternate legs'],has(e=>e.mv.includes('Lateral'))&&['Lateral lunges'],['Calf raises'],has(uni)&&['Single-leg balance','Switch halfway'],['Small two-leg hops','Light and quiet'],['Practice jumps','Easy height. Land softly and reset']].filter(Boolean)}
-function page(v,html){clearInterval(tick);view=v;cur=null;app.className=v=='flow'?'':'docked';app.innerHTML=html;$('nav').style.display=v=='flow'?'none':'';
- const t={Train:home,Sessions:sessions,Exercises:library};$('nav').innerHTML=Object.keys(t).map(n=>`<button class="${n==v?'on':''}">${n}</button>`).join('');all('nav button').forEach(b=>b.onclick=t[b.textContent]);scrollTo(0,0)}
-function count(sec,done){clearInterval(tick);end=Date.now()+sec*1000;const f=()=>{const s=Math.max(0,Math.ceil((end-Date.now())/1000));if($('t'))$('t').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(!s){clearInterval(tick);navigator.vibrate?.(300);done()}};tick=setInterval(f,200);f()}
+const ic=d=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const HOME='M4 11l8-7 8 7M6 10v10h12V10',SWAP='M4 8h14l-4-4M20 16H6l4 4';
+const tc=t=>String(t??'').replace(/(^|[\s-])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+const bar=(mid='',right='')=>`<div class="bar"><button class="ico" id="q" aria-label="Home">${ic(HOME)}</button><span>${mid}</span>${right||'<span class="ico"></span>'}</div>`;
+let swipe=null,touch=null;
+addEventListener('touchstart',e=>touch=e.target.closest('.sheet')?null:[e.touches[0].clientX,e.touches[0].clientY],{passive:true});
+addEventListener('touchend',e=>{if(!touch||!swipe||$('sheet')?.classList.contains('up'))return;const x=e.changedTouches[0].clientX-touch[0],y=e.changedTouches[0].clientY-touch[1];touch=null;if(Math.abs(y)>90&&Math.abs(y)>1.5*Math.abs(x))swipe(y<0?1:-1)});
+function page(v,html,dir=1){clearInterval(tick);view=v;cur=null;swipe=null;app.className=v=='flow'?'fit':'docked';app.innerHTML=html;$('nav').style.display=v=='flow'?'none':'';
+ if(!matchMedia('(prefers-reduced-motion:reduce)').matches)app.animate([{opacity:0,transform:`translateY(${32*dir}px)`},{opacity:1,transform:'none'}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'});
+ const t={Train:[home,'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12'],Sessions:[sessions,'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],Exercises:[library,'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01']};
+ $('nav').innerHTML=Object.keys(t).map(n=>`<button class="${n==v?'on':''}" aria-label="${n}">${ic(t[n][1])}</button>`).join('');all('nav button').forEach(b=>b.onclick=t[b.getAttribute('aria-label')][0]);scrollTo(0,0)}
+function count(sec,done){clearInterval(tick);end=Date.now()+sec*1000;const f=()=>{const left=Math.max(0,(end-Date.now())/1000),s=Math.ceil(left);if($('t'))$('t').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');const a=$('arc');if(a)a.style.strokeDashoffset=100*Math.min(1,left/a.dataset.total);if(!s){clearInterval(tick);navigator.vibrate?.(300);done()}};tick=setInterval(f,200);f()}
 const keep=()=>put('live2',L);
 const btn=(id,t,c='')=>`<button id="${id}" class="${c}">${t}</button>`;
 function connect(msg=''){page('Train',`<div class="hero"><h1>Connect your sheet</h1><p class="dim">Once per device.</p></div><label>Web app link<input id="u" value="${esc(cfg?.u)}"></label><label>Passphrase<input id="k" type="password"></label><p>${esc(msg)}</p>${btn('ok','Connect','go')}`);
  $('ok').onclick=async()=>{cfg={u:$('u').value.trim(),k:$('k').value};$('ok').disabled=true;const err=await sync();if(err)return connect(err);put('cfg',cfg);L=null;home()}}
 let next_=null;
 function home(){if(!cfg||!data)return connect();if(!L&&!next_)next_=generate();const w=L||next_;
- page('Train',`<div class="hero"><h1>Your body is ready</h1><p class="dim">Press once. I’ll tell you the rest.</p></div><div class="card"><b>Today, about ${w.mins} min</b>${w.plan.map(e=>`<small>${esc(e.n)}${e.bonus?' (optional)':''}</small>`).join('')}${w.cut?`<small>Trimmed ${w.cut} sets to fit the hour.</small>`:''}</div><div class="dock">${btn('n',L?'Resume workout':'Start workout','go')}${L?btn('so','Start over'):''}</div>`);
+ page('Train',`<h1 class="huge">Today’s<br>Workout</h1><ul class="list">${w.plan.map(e=>`<li>${esc(tc(e.n))}${e.bonus?' <span class="dim">Optional</span>':''}</li>`).join('')}</ul>${L?`<div class="mid">${btn('so','Start over','link')}</div>`:''}<div class="dock">${btn('n',L?'Resume Workout':'Start Workout','go')}</div>`);
  $('n').onclick=()=>{if(!L){L={...next_,i:0,set:0,wu:0,rest:0};next_=null;keep()}run()};if(L)$('so').onclick=()=>{L=null;put('live2',null);home()}}
 function run(){navigator.wakeLock?.request('screen').catch(()=>{});plan=L.plan;L.wu!=null?warm(L.wu):L.i>=plan.length?review():L.rest?rest():show()}
-function warm(k){const W=warmups(L.plan);if(k>=W.length){L.wu=null;keep();return show()}L.wu=k;keep();const[n,how]=W[k],sec=Math.round(420/W.length);
- page('flow',`<p class="dim">Warm up ${k+1} of ${W.length}</p><h1>${n}</h1><p>${how||''}</p><div class="big" id="t"></div><p class="dim">Next: ${W[k+1]?W[k+1][0]:esc(L.plan[0].n)}</p><div class="row">${btn('pa','Pause')}${btn('rp','Repeat')}${btn('ex','+30 s')}${btn('sk','Skip')}</div>${btn('q','Home')}`);
- let left=0;const go_=s=>count(s,()=>{page('flow',`<h1>Next: ${W[k+1]?W[k+1][0]:'first exercise'}</h1>`);tick=setTimeout(()=>warm(k+1),4000)});go_(sec);
- $('pa').onclick=()=>{if(left){go_(left);left=0;$('pa').textContent='Pause'}else{left=Math.max(1,(end-Date.now())/1000);clearInterval(tick);$('pa').textContent='Go'}};
- $('rp').onclick=()=>warm(k);$('ex').onclick=()=>{if(left)left+=30;else end+=30000};$('sk').onclick=()=>warm(k+1);$('q').onclick=home}
+function warm(k,dir=1){const W=warmups(L.plan);if(k>=W.length){L.wu=null;keep();return show()}L.wu=k;keep();const[n,how]=W[k],sec=Math.round(420/W.length),next=W[k+1]?W[k+1][0]:L.plan[0].n;
+ page('flow',`${bar('Warm Up')}<div class="prog"><i style="width:${100*(k+1)/W.length}%"></i></div><h1 class="huge">${tc(n)}</h1><p class="mid">${how||''}</p><button class="dial" id="pa" aria-label="Pause or resume timer"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="84" stroke="#5cc8d655" stroke-width="7" stroke-dasharray="1.5 7.3"/><circle id="arc" data-total="${sec}" cx="100" cy="100" r="95" stroke="#f4f7f7" stroke-width="2.5" pathLength="100" stroke-dasharray="100"/></svg><div class="big" id="t"></div></button><p class="mid">Next: ${esc(tc(next))}</p><p class="mid">⌃<br>Swipe up to skip</p>`,dir);
+ let left=0;const go_=s=>count(s,()=>warm(k+1));go_(sec);
+ $('pa').onclick=()=>{$('pa').classList.toggle('paused');if(left){go_(left);left=0}else{left=Math.max(1,(end-Date.now())/1000);clearInterval(tick)}};
+ swipe=d=>{if(d>0||k)warm(k+d,d)};$('q').onclick=home}
 const BOOT=Date.now();
 function media(e){const v=BOOT,src=(e.url?[e.url]:['gif','webp','mp4'].map(x=>`assets/exercises/${e.id}.${x}`).concat(`gifs/${slug(e.n)}.gif`)).map(u=>e.url?u:u+'?v='+v);let k=0;const box=$('md');if(!box)return;
  const f=()=>{const u=src[k++];if(!u){const a=ART.find(a=>a.id==ART_ID[e.id]);if(a){cur=a;box.innerHTML='<canvas id="cv" width="600" height="460"></canvas>'}else box.innerHTML='<p class="card">No demo yet.</p>';return}const m=document.createElement(/\.mp4/i.test(u)?'video':'img');m.id='mine';Object.assign(m,{muted:true,loop:true,autoplay:true,playsInline:true});m.onerror=f;m.src=u;box.replaceChildren(m)};f()}
@@ -144,20 +182,27 @@ function adjust(e,f){const[label,head,step]=FIELD[f],old=lib().find(x=>x.id==e.i
  const apply=()=>{const v=$('v').value.trim();if(f=='r'?!/\d/.test(v):!(+v>=0&&v!=''&&(f!='s'||+v>=1&&Number.isInteger(+v)))){$('st').textContent='Enter a valid number.';return null}e[f]=f=='r'?v:+v;keep();return v};
  $('td').onclick=()=>{if(apply()!=null)show()};
  $('df').onclick=async()=>{const v=apply();if(v==null||was==null)return;const p={id:e.id,field:head,value:f=='w'?v+' kg':v,old:was};pending=pending.filter(x=>x.id!=p.id||x.field!=head).concat(p);put('pend',pending);$('st').textContent='Waiting to sync…';const err=await sync();const left=pending.find(x=>x.id==p.id&&x.field==head);if($('st'))$('st').textContent=left?(left.bad?'Not saved: '+left.bad:'Saved on this phone. Will retry. '+(err||'')):'Saved to Google Sheets.'}}
-function tiles(e){const t=(f,val)=>`<button class="tile" data-f="${f}"><small>${FIELD[f][0]}</small><b>${esc(val)}</b></button>`;return`<div class="tiles">${t('s',(L.set+1)+'/'+e.s)}${t('r',e.r)}</div><div class="tiles">${t('w',e.w?e.w+' kg':'None')}${e.box?t('ht',e.ht+' cm'):''}</div><div id="ed"></div>`}
-function show(){const e=L.plan[L.i];if(!e)return review();L.rest=0;keep();
- page('flow',`<p class="dim">Exercise ${L.i+1} of ${L.plan.length}${e.bonus?', optional':''}. Rest ${e.rest} s</p><h2>${esc(e.n)}</h2><div id="md"></div>${tiles(e)}${btn('dn','Set done','go')}<div class="card"><b>Setup</b><p>${esc(e.setup)}</p><b>Do</b><p>${esc(e.how)}</p><b>Notes</b><p>${esc(e.note)}</p>${/plyo/i.test(e.g)?'<p>Stop the set if height, speed or landing slips.</p>':''}</div><div class="row">${btn('bk','Back')}${btn('sw','Replace')}${btn('sk','Skip')}</div><div class="row">${btn('q','Home')}${btn('fin','Finish')}</div>`);
- media(e);all('[data-f]').forEach(b=>b.onclick=()=>adjust(e,b.dataset.f));
+function tiles(e){const t=(f,val)=>`<button data-f="${f}">${val}<small>${FIELD[f][0]}</small></button>`;
+ const caps=`<b class="caps" aria-label="Set ${L.set+1} of ${e.s}">${Array.from({length:e.s},(_,i)=>`<i class="${i<=L.set?'f':''}"></i>`).join('')}</b>`;
+ return`<div class="stats">${t('s',caps)}${t('r',`<b>${esc(e.r)}</b>`)}${t('w',`<b>${e.w?e.w+'<u>kg</u>':'None'}</b>`)}${e.box?t('ht',`<b>${e.ht}<u>cm</u></b>`):''}</div>`}
+function show(dir=1){const e=L.plan[L.i];if(!e)return review();L.rest=0;keep();
+ page('flow',`${bar(`${L.i+1} of ${L.plan.length}${e.bonus?', optional':''}`,`<button class="ico" id="sw" aria-label="Replace exercise">${ic(SWAP)}</button>`)}<h1>${esc(tc(e.n))}</h1><div id="md"></div>${tiles(e)}${btn('ho','How To ⌄','how')}${btn('dn','Set Done','go')}<p class="mid"><small>Swipe up for next, down for previous</small></p>
+ <div class="sheet" id="sheet">${btn('cl','Close ⌄','how')}<div id="ed"></div><div id="info"><b>Setup</b><p>${esc(e.setup)}</p><b>Do</b><p>${esc(e.how)}</p><b>Notes</b><p>${esc(e.note)}</p>${/plyo/i.test(e.g)?'<p>Stop the set if height, speed or landing slips.</p>':''}${btn('fin','End Workout')}</div></div>`,dir);
+ media(e);const open=edit=>{$('info').hidden=edit;if(!edit)$('ed').innerHTML='';$('sheet').classList.add('up')};
+ $('ho').onclick=()=>open(false);$('cl').onclick=()=>$('sheet').classList.remove('up');
+ all('[data-f]').forEach(b=>b.onclick=()=>{adjust(e,b.dataset.f);open(true)});
  $('dn').onclick=()=>{e.done=(e.done||0)+1;const sec=e.rest;if(++L.set>=e.s){L.set=0;L.i++}if(L.i>=L.plan.length){keep();return review()}L.rest=Date.now()+sec*1000;keep();rest()};
- const move=d=>{L.i=Math.max(0,L.i+d);L.set=0;show()};$('bk').onclick=()=>move(-1);$('sk').onclick=()=>move(1);$('q').onclick=home;$('fin').onclick=review;
+ swipe=d=>{if(d<0&&!L.i)return;L.i+=d;L.set=0;show(d)};$('q').onclick=home;$('fin').onclick=review;
  $('sw').onclick=()=>{const used=L.plan.map(x=>x.id),others=L.plan.filter(x=>x!==e),c=rnd(lib().filter(x=>x.on&&x.g==e.g&&!used.includes(x.id)&&last(x.id)?.f!='Pain'&&(!hi(x)||others.filter(hi).length<2)&&(!big(x)||!others.some(big))));
-  const n=c.find(x=>x.tags.some(t=>e.tags.includes(t))&&x.mv.some(m=>e.mv.includes(m)))||c.find(x=>x.tags.some(t=>e.tags.includes(t)))||c[0];if(!n)return $('sw').textContent='No safe swap';L.plan[L.i]={...n,bonus:e.bonus};L.set=0;show()}}
-function rest(){const e=L.plan[L.i];page('flow',`<p class="dim">Rest</p><div class="big" id="t"></div><h2>Next: ${esc(e.n)}</h2>${btn('ad','Add 15 s')}${btn('sk','Skip rest','go')}`);
- const go_=()=>count(Math.max(0,(L.rest-Date.now())/1000),show);go_();$('ad').onclick=()=>{L.rest=Math.max(Date.now(),L.rest)+15000;keep();go_()};$('sk').onclick=show}
+  const n=c.find(x=>x.tags.some(t=>e.tags.includes(t))&&x.mv.some(m=>e.mv.includes(m)))||c.find(x=>x.tags.some(t=>e.tags.includes(t)))||c[0];if(!n)return alert('No safe swap');L.plan[L.i]={...n,bonus:e.bonus};L.set=0;show()}}
+function rest(){const e=L.plan[L.i];page('flow',`${bar()}<h1 class="huge">Rest</h1><div class="big" id="t"></div><div class="next"><small>Up next</small><h2>${esc(tc(e.n))}</h2><div id="md"></div>${tiles(e)}<p>${esc(String(e.how).split(/(?<=\.)\s/)[0])}</p></div>${btn('sk','I’m Ready','go')}`);
+ media(e);all('[data-f]').forEach(b=>b.style.pointerEvents='none');count(Math.max(0,(L.rest-Date.now())/1000),show);$('sk').onclick=()=>show();$('q').onclick=home}
 function review(){clearInterval(tick);const done=L.plan.filter(e=>e.done),rate={};
- page('flow',`<h1>Review</h1><p>Just save. Tap only if something was painful.</p>${done.map(e=>`<div class="card"><b>${esc(e.n)}</b><div class="row"><button data-p="${e.id}">Pain</button></div></div>`).join('')}${btn('h','Save session','go')}${btn('bk','Back')}`);
+ page('flow',`${bar()}<div class="done"><h1 class="huge">Workout<br>Done</h1><p class="mid">You showed up and finished. Nice work.</p></div>${done.length?btn('hurt','Something hurt?','link'):''}${btn('h','Save Session','go')}${btn('bk','Back','link')}
+ <div class="sheet" id="sheet">${btn('cl','Close ⌄','how')}<p class="mid">Tap what was painful.</p>${done.map(e=>`<div class="row"><button data-p="${e.id}">${esc(tc(e.n))}</button></div>`).join('')}</div>`);
  all('[data-p]').forEach(b=>b.onclick=()=>rate[b.dataset.p]=b.classList.toggle('on'));
- $('bk').onclick=()=>{L.i=Math.min(L.i,L.plan.length-1);show()};
+ if($('hurt'))$('hurt').onclick=()=>$('sheet').classList.add('up');$('cl').onclick=()=>$('sheet').classList.remove('up');$('q').onclick=home;
+ $('bk').onclick=()=>{L.i=Math.min(L.i,L.plan.length-1);show(-1)};
  $('h').onclick=()=>{const d=Date.now();done.forEach(e=>hist.push({id:e.id,n:e.n,d,f:rate[e.id]?'Pain':'Right',w:e.w,h:e.box?e.ht:0}));if(done.length)log.push(d);put('hist',hist);put('log',log);L=null;put('live2',null);sessions()}}
 function sessions(){page('Sessions','<h1>Sessions</h1>'+([...log].reverse().map(t=>`<div class="card"><b>${new Date(t).toLocaleDateString('en-SG')}</b>${hist.filter(h=>Math.abs(h.d-t)<2000).map(h=>`<small>${esc(h.n||h.id)}${h.f=='Pain'?' (pain)':''}</small>`).join('')}</div>`).join('')||'<p>No sessions yet.</p>'))}
 function upload(id){const inp=Object.assign(document.createElement('input'),{type:'file',accept:'.gif,.webp,.mp4'});
