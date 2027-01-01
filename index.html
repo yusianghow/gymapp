@@ -99,11 +99,14 @@ const rnd=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 const hi=e=>/high/i.test(e.imp),big=e=>/depth-land|kneeling-box/.test(e.id),uni=e=>/single|skater|split|unilateral/i.test(e.n+e.mv);
 function generate(){const all=lib().filter(e=>e.on&&last(e.id)?.f!='Pain'),pool=all.filter(e=>/plyo/i.test(e.g)),st=all.filter(e=>!/plyo/i.test(e.g));
  const recent=hist.filter(h=>h.d==log.at(-1)).map(h=>h.id);
- let best=[],top=-1e9;
- for(let t=0;t<300;t++){const got=[];for(const e of rnd(pool)){if(got.length==4)break;if(hi(e)&&got.filter(hi).length>=2)continue;if(big(e)&&got.some(big))continue;got.push(e)}
-  const sc=got.length*100+new Set(got.flatMap(e=>e.mv)).size*3+(got.some(uni)&&got.some(e=>!uni(e))?5:0)-got.filter(e=>recent.includes(e.id)).length*4-got.filter(hi).length+Math.random()*3;
-  if(sc>top){top=sc;best=got}}
- const order=e=>big(e)?0:hi(e)?1:2;best.sort((a,b)=>order(a)-order(b));
+ // every safe combination, then a weighted random draw: preferences change the odds, never eligibility
+ const combos=(a,k)=>k==0?[[]]:a.flatMap((x,i)=>combos(a.slice(i+1),k-1).map(c=>[x,...c]));
+ let safe=[];for(let k=Math.min(4,pool.length);k>0&&!safe.length;k--)safe=combos(pool,k).filter(c=>c.filter(hi).length<=2&&c.filter(big).length<=1);
+ // sessions since each exercise was last completed (5 = long ago or never)
+ const ago=e=>{const h=last(e.id),i=h?log.slice().reverse().findIndex(d=>Math.abs(d-h.d)<1):-1;return i<0?5:Math.min(i,5)};
+ const weight=c=>{const mv=c.flatMap(e=>e.mv.filter(m=>!/unilateral/i.test(m))),u=c.filter(uni).length;
+  return c.reduce((w,e)=>w*(1+ago(e)*.5),1)*(1+.25*new Set(mv).size)*(u&&u<c.length?1.3:1)*(mv.some(m=>mv.filter(x=>x==m).length>2)?.6:1)*.85**c.filter(hi).length*.7**c.filter(e=>recent.includes(e.id)).length};
+ const ws=safe.map(weight);let r=Math.random()*ws.reduce((a,b)=>a+b,0),best=safe.find((c,i)=>(r-=ws[i])<=0)||[];
  const fresh=rnd(st).sort((a,b)=>(last(a.id)?.d||0)-(last(b.id)?.d||0)),got=[];
  for(const test of [e=>/pull|row/i.test(e.mv+e.n),e=>/push|press/i.test(e.mv+e.n),e=>e.tags.includes('Lower Body'),e=>e.tags.includes('Core')]){const x=fresh.find(e=>!got.includes(e)&&test(e));if(x)got.push(x)}
  for(const e of fresh)if(got.length<4&&!got.includes(e))got.push(e);
