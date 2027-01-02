@@ -45,7 +45,7 @@ a{color:var(--blue)}.tag.p{background:var(--blue);color:var(--on)}
 
 :root{--bg:#070a0b;--fg:#f4f7f7;--dim:#9aabad;--card:#0f1516;--blue:#5cc8d6;--on:#070a0b}
 html{overscroll-behavior:none}
-body{background:radial-gradient(ellipse 38% 30% at 82% 20%,#b9e9e833,transparent 70%),radial-gradient(ellipse 110% 55% at 60% 12%,#0f5c66,#0a2a30 55%,transparent) no-repeat var(--bg);background-attachment:fixed;min-height:100vh}
+body{background:radial-gradient(ellipse 38% 30% at 82% 20%,#b9e9e833,transparent 70%),radial-gradient(ellipse 110% 55% at 60% 12%,#0f5c66,#0a2a30 55%,transparent) no-repeat var(--bg);background-attachment:fixed}
 h1,h2,.mid{text-align:center}.mid{color:var(--dim);margin:0}
 .huge{font-size:72px;margin:4vh 0 0}
 main.fit{display:flex;gap:10px;overflow:hidden;padding:12px 24px 12px}
@@ -70,6 +70,18 @@ nav{width:max-content;left:0;right:0;gap:8px;padding:2px 8px}nav button{flex:non
 .sheet.up{transform:none;visibility:visible;box-shadow:0 0 0 100vh #000a}
 .next{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;background:#0f1516e6;border:1px solid #1e2a2c;border-radius:28px;padding:16px;text-align:center}
 .done{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center}
+main.home{display:flex;flex-direction:column;overflow:hidden;padding-bottom:148px;height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+main.home h1{font-size:min(64px,8vh);margin:2vh 0 0;flex:none}
+main.home .list{flex:0 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;margin:12px 0 0;padding:4px 16px;font-size:clamp(13px,2.1vh,16px);line-height:1.25}
+main.home .list li{flex:0 1 48px;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 0}
+main.home .link{min-height:40px}
+main.fit h1:not(.huge){font-size:min(40px,5.8vh);flex:none}
+.stats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;align-items:start;flex:none}
+.stats>button{min-width:0}.stats b{height:44px;display:flex;align-items:center;justify-content:center;font-size:36px;white-space:nowrap}
+.stats u{font-size:.65em;margin-left:4px}.stats:has(>:nth-child(4)) b{font-size:28px}.stats small{line-height:1.25}
+main.home{position:relative}#dice{position:absolute;top:8px;right:12px}#dice svg{width:26px;height:26px}
+#dice.roll svg{animation:roll .6s ease-in-out infinite}@keyframes roll{50%{transform:rotate(180deg) scale(1.2)}to{transform:rotate(360deg)}}
+.rolling li{white-space:nowrap;overflow:hidden}.rolling li:not(.set){color:var(--dim)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body><main id="app"></main><nav id="nav"></nav>
 <script>
@@ -153,7 +165,7 @@ const bar=(mid='',right='')=>`<div class="bar"><button class="ico" id="q" aria-l
 let swipe=null,touch=null;
 addEventListener('touchstart',e=>touch=e.target.closest('.sheet')?null:[e.touches[0].clientX,e.touches[0].clientY],{passive:true});
 addEventListener('touchend',e=>{if(!touch||!swipe||$('sheet')?.classList.contains('up'))return;const x=e.changedTouches[0].clientX-touch[0],y=e.changedTouches[0].clientY-touch[1];touch=null;if(Math.abs(y)>90&&Math.abs(y)>1.5*Math.abs(x))swipe(y<0?1:-1)});
-function page(v,html,dir=1){clearInterval(tick);view=v;cur=null;swipe=null;app.className=v=='flow'?'fit':'docked';app.innerHTML=html;$('nav').style.display=v=='flow'?'none':'';
+function page(v,html,dir=1){clearInterval(tick);view=v;cur=null;swipe=null;app.className=v=='flow'?'fit':'docked';if(v=='Train'&&html.includes('class="list"'))app.classList.add('home');app.innerHTML=html;$('nav').style.display=v=='flow'?'none':'';
  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)app.animate([{opacity:0,transform:`translateY(${32*dir}px)`},{opacity:1,transform:'none'}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'});
  const t={Train:[home,'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12'],Sessions:[sessions,'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],Exercises:[library,'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01']};
  $('nav').innerHTML=Object.keys(t).map(n=>`<button class="${n==v?'on':''}" aria-label="${n}">${ic(t[n][1])}</button>`).join('');all('nav button').forEach(b=>b.onclick=t[b.getAttribute('aria-label')][0]);scrollTo(0,0)}
@@ -164,8 +176,17 @@ function connect(msg=''){page('Train',`<div class="hero"><h1>Connect your sheet<
  $('ok').onclick=async()=>{cfg={u:$('u').value.trim(),k:$('k').value};$('ok').disabled=true;const err=await sync();if(err)return connect(err);put('cfg',cfg);L=null;home()}}
 let next_=null;
 function home(){if(!cfg||!data)return connect();if(!L&&!next_)next_=generate();const w=L||next_;
- page('Train',`<h1 class="huge">Today’s<br>Workout</h1><ul class="list">${w.plan.map(e=>`<li>${esc(tc(e.n))}${e.bonus?' <span class="dim">Optional</span>':''}</li>`).join('')}</ul>${L?`<div class="mid">${btn('so','Start over','link')}</div>`:''}<div class="dock">${btn('n',L?'Resume Workout':'Start Workout','go')}</div>`);
+ page('Train',`${L?'':`<button class="ico" id="dice" aria-label="Shuffle workout">${ic('M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01')}</button>`}<h1 class="huge">Today’s<br>Workout</h1><ul class="list">${w.plan.map(e=>`<li>${esc(tc(e.n))}${e.bonus?' <span class="dim">Optional</span>':''}</li>`).join('')}</ul>${L?`<div class="mid">${btn('so','Start over','link')}</div>`:''}<div class="dock">${btn('n',L?'Resume Workout':'Start Workout','go')}</div>`);
+ if($('dice'))$('dice').onclick=roll;
  $('n').onclick=()=>{if(!L){L={...next_,i:0,set:0,wu:0,rest:0};next_=null;keep()}run()};if(L)$('so').onclick=()=>{L=null;put('live2',null);home()}}
+const item=e=>esc(tc(e.n))+(e.bonus?' <span class="dim">Optional</span>':'');
+function roll(){next_=generate();const plan_=next_.plan,ul=app.querySelector('.list'),names=lib().filter(e=>e.on);
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return ul.innerHTML=plan_.map(e=>`<li>${item(e)}</li>`).join('');
+ ul.innerHTML=plan_.map(()=>'<li></li>').join('');ul.classList.add('rolling');const li=[...ul.children],t0=Date.now();
+ $('dice').classList.add('roll');$('dice').disabled=$('n').disabled=true;
+ const spin=()=>{const t=Date.now()-t0;li.forEach((l,i)=>{if(l.className=='set')return;const done=t>700+i*140;l.innerHTML=item(done?plan_[i]:names[Math.random()*names.length|0]);if(done){l.className='set';navigator.vibrate?.(15)}l.animate([{transform:'translateY(-10px)',opacity:.3},{transform:'none',opacity:1}],done?260:80)});
+  if(li.every(l=>l.className=='set')){clearInterval(tick);ul.classList.remove('rolling');$('dice').classList.remove('roll');$('dice').disabled=$('n').disabled=false}};
+ tick=setInterval(spin,90);spin()}
 function run(){navigator.wakeLock?.request('screen').catch(()=>{});plan=L.plan;L.wu!=null?warm(L.wu):L.i>=plan.length?review():L.rest?rest():show()}
 function warm(k,dir=1){const W=warmups(L.plan);if(k>=W.length){L.wu=null;keep();return show()}L.wu=k;keep();const[n,how]=W[k],sec=Math.round(420/W.length),next=W[k+1]?W[k+1][0]:L.plan[0].n;
  page('flow',`${bar('Warm Up')}<div class="prog"><i style="width:${100*(k+1)/W.length}%"></i></div><h1 class="huge">${tc(n)}</h1><p class="mid">${how||''}</p><button class="dial" id="pa" aria-label="Pause or resume timer"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="84" stroke="#5cc8d655" stroke-width="7" stroke-dasharray="1.5 7.3"/><circle id="arc" data-total="${sec}" cx="100" cy="100" r="95" stroke="#f4f7f7" stroke-width="2.5" pathLength="100" stroke-dasharray="100"/></svg><div class="big" id="t"></div></button><p class="mid">Next: ${esc(tc(next))}</p><p class="mid">⌃<br>Swipe up to skip</p>`,dir);
@@ -182,11 +203,12 @@ function adjust(e,f){const[label,head,step]=FIELD[f],old=lib().find(x=>x.id==e.i
  const apply=()=>{const v=$('v').value.trim();if(f=='r'?!/\d/.test(v):!(+v>=0&&v!=''&&(f!='s'||+v>=1&&Number.isInteger(+v)))){$('st').textContent='Enter a valid number.';return null}e[f]=f=='r'?v:+v;keep();return v};
  $('td').onclick=()=>{if(apply()!=null)show()};
  $('df').onclick=async()=>{const v=apply();if(v==null||was==null)return;const p={id:e.id,field:head,value:f=='w'?v+' kg':v,old:was};pending=pending.filter(x=>x.id!=p.id||x.field!=head).concat(p);put('pend',pending);$('st').textContent='Waiting to sync…';const err=await sync();const left=pending.find(x=>x.id==p.id&&x.field==head);if($('st'))$('st').textContent=left?(left.bad?'Not saved: '+left.bad:'Saved on this phone. Will retry. '+(err||'')):'Saved to Google Sheets.'}}
+function reps(r){const m=String(r).match(/^\s*(\d+(?:\s*[–-]\s*\d+)?(?:\s?(?:s|sec)\b)?)\s*(.*)$/);return m?[m[1].replace(/\s+/g,''),m[2]]:['–',String(r)]}
 function tiles(e){const t=(f,val)=>`<button data-f="${f}">${val}<small>${FIELD[f][0]}</small></button>`;
  const caps=`<b class="caps" aria-label="Set ${L.set+1} of ${e.s}">${Array.from({length:e.s},(_,i)=>`<i class="${i<=L.set?'f':''}"></i>`).join('')}</b>`;
- return`<div class="stats">${t('s',caps)}${t('r',`<b>${esc(e.r)}</b>`)}${t('w',`<b>${e.w?e.w+'<u>kg</u>':'None'}</b>`)}${e.box?t('ht',`<b>${e.ht}<u>cm</u></b>`):''}</div>`}
+ return`<div class="stats">${t('s',caps)}<button data-f="r"><b>${esc(reps(e.r)[0])}</b><small>Reps${reps(e.r)[1]?'<br>'+esc(reps(e.r)[1]):''}</small></button>${t('w',`<b>${e.w?e.w+'<u>kg</u>':'None'}</b>`)}${e.box?t('ht',`<b>${e.ht}<u>cm</u></b>`):''}</div>`}
 function show(dir=1){const e=L.plan[L.i];if(!e)return review();L.rest=0;keep();
- page('flow',`${bar(`${L.i+1} of ${L.plan.length}${e.bonus?', optional':''}`,`<button class="ico" id="sw" aria-label="Replace exercise">${ic(SWAP)}</button>`)}<h1>${esc(tc(e.n))}</h1><div id="md"></div>${tiles(e)}${btn('ho','How To ⌄','how')}${btn('dn','Set Done','go')}<p class="mid"><small>Swipe up for next, down for previous</small></p>
+ page('flow',`${bar(`${L.i+1} of ${L.plan.length}${e.bonus?', optional':''}`,`<button class="ico" id="sw" aria-label="Replace exercise">${ic(SWAP)}</button>`)}<h1>${esc(tc(e.n))}</h1><div id="md"></div>${tiles(e)}${btn('ho','How To '+ic('M6 9l6 6 6-6'),'how')}${btn('dn','Set Done','go')}<p class="mid"><small>Swipe up for next, down for previous</small></p>
  <div class="sheet" id="sheet">${btn('cl','Close ⌄','how')}<div id="ed"></div><div id="info"><b>Setup</b><p>${esc(e.setup)}</p><b>Do</b><p>${esc(e.how)}</p><b>Notes</b><p>${esc(e.note)}</p>${/plyo/i.test(e.g)?'<p>Stop the set if height, speed or landing slips.</p>':''}${btn('fin','End Workout')}</div></div>`,dir);
  media(e);const open=edit=>{$('info').hidden=edit;if(!edit)$('ed').innerHTML='';$('sheet').classList.add('up')};
  $('ho').onclick=()=>open(false);$('cl').onclick=()=>$('sheet').classList.remove('up');
