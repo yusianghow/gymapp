@@ -82,6 +82,11 @@ main.fit h1:not(.huge){font-size:min(40px,5.8vh);flex:none}
 main.home{position:relative}#dice{position:absolute;top:8px;right:12px}#dice{padding:4px}#dice svg{width:36px;height:36px;filter:drop-shadow(0 0 8px #f04e5266)}
 #dice.roll svg{animation:roll .6s ease-in-out infinite}@keyframes roll{50%{transform:rotate(180deg) scale(1.2)}to{transform:rotate(360deg)}}
 .rolling li{white-space:nowrap;overflow:hidden}.rolling li:not(.set){color:var(--dim)}
+#arc{stroke:#f04e52;stroke-width:4}
+.caps i.f:has(+i:not(.f)),.caps i.f:last-child{background:linear-gradient(#ff8a7a,#f04e52);box-shadow:0 0 12px #f04e5288}
+#t.hot{color:#ff6b62;animation:beat 1s ease-in-out infinite}@keyframes beat{30%{transform:scale(1.08)}}
+.done h1 span{color:#f04e52}
+nav button.on{position:relative}nav button.on::after{content:'';position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:9px;background:#f04e52}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body><main id="app"></main><nav id="nav"></nav>
 <script>
@@ -169,7 +174,7 @@ function page(v,html,dir=1){clearInterval(tick);view=v;cur=null;swipe=null;app.c
  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)app.animate([{opacity:0,transform:`translateY(${32*dir}px)`},{opacity:1,transform:'none'}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'});
  const t={Train:[home,'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12'],Sessions:[sessions,'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],Exercises:[library,'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01']};
  $('nav').innerHTML=Object.keys(t).map(n=>`<button class="${n==v?'on':''}" aria-label="${n}">${ic(t[n][1])}</button>`).join('');all('nav button').forEach(b=>b.onclick=t[b.getAttribute('aria-label')][0]);scrollTo(0,0)}
-function count(sec,done){clearInterval(tick);end=Date.now()+sec*1000;const f=()=>{const left=Math.max(0,(end-Date.now())/1000),s=Math.ceil(left);if($('t'))$('t').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');const a=$('arc');if(a)a.style.strokeDashoffset=100*Math.min(1,left/a.dataset.total);if(!s){clearInterval(tick);navigator.vibrate?.(300);done()}};tick=setInterval(f,200);f()}
+function count(sec,done){clearInterval(tick);end=Date.now()+sec*1000;const f=()=>{const left=Math.max(0,(end-Date.now())/1000),s=Math.ceil(left);if($('t'))$('t').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('t')?.classList.toggle('hot',s>0&&s<=5);const a=$('arc');if(a)a.style.strokeDashoffset=100*Math.min(1,left/a.dataset.total);if(!s){clearInterval(tick);navigator.vibrate?.(300);done()}};tick=setInterval(f,200);f()}
 const keep=()=>put('live2',L);
 const btn=(id,t,c='')=>`<button id="${id}" class="${c}">${t}</button>`;
 function connect(msg=''){page('Train',`<div class="hero"><h1>Connect your sheet</h1><p class="dim">Once per device.</p></div><label>Web app link<input id="u" value="${esc(cfg?.u)}"></label><label>Passphrase<input id="k" type="password"></label><p>${esc(msg)}</p>${btn('ok','Connect','go')}`);
@@ -221,7 +226,7 @@ function show(dir=1){const e=L.plan[L.i];if(!e)return review();L.rest=0;keep();
 function rest(){const e=L.plan[L.i];page('flow',`${bar()}<h1 class="huge">Rest</h1><div class="big" id="t"></div><div class="next"><small>Up next</small><h2>${esc(tc(e.n))}</h2><div id="md"></div>${tiles(e)}<p>${esc(String(e.how).split(/(?<=\.)\s/)[0])}</p></div>${btn('sk','I’m Ready','go')}`);
  media(e);all('[data-f]').forEach(b=>b.style.pointerEvents='none');count(Math.max(0,(L.rest-Date.now())/1000),show);$('sk').onclick=()=>show();$('q').onclick=home}
 function review(){clearInterval(tick);const done=L.plan.filter(e=>e.done),rate={};
- page('flow',`${bar()}<div class="done"><h1 class="huge">Workout<br>Done</h1><p class="mid">You showed up and finished. Nice work.</p></div>${done.length?btn('hurt','Something hurt?','link'):''}${btn('h','Save Session','go')}${btn('bk','Back','link')}
+ page('flow',`${bar()}<div class="done"><h1 class="huge">Workout<br><span>Done</span></h1><p class="mid">You showed up and finished. Nice work.</p></div>${done.length?btn('hurt','Something hurt?','link'):''}${btn('h','Save Session','go')}${btn('bk','Back','link')}
  <div class="sheet" id="sheet">${btn('cl','Close ⌄','how')}<p class="mid">Tap what was painful.</p>${done.map(e=>`<div class="row"><button data-p="${e.id}">${esc(tc(e.n))}</button></div>`).join('')}</div>`);
  all('[data-p]').forEach(b=>b.onclick=()=>rate[b.dataset.p]=b.classList.toggle('on'));
  if($('hurt'))$('hurt').onclick=()=>$('sheet').classList.add('up');$('cl').onclick=()=>$('sheet').classList.remove('up');$('q').onclick=home;
